@@ -42,7 +42,7 @@ import {
   usedNumberProblem,
 } from "./numbering";
 import { unprintablePhrase } from "./printable";
-import { renderDocumentPdf } from "./render";
+import { renderDocument } from "./render-process";
 import { sampleValues } from "./sample";
 import { documentToolName, slugifyTemplateName, slugPhrase } from "./slug";
 import {
@@ -1496,7 +1496,7 @@ export async function previewDocumentTemplate(
       "errors.documentWouldBeBlank",
     );
   }
-  return renderDocumentPdf({
+  return renderDocument({
     blocks: content.blocks,
     fields: content.fields,
     style,

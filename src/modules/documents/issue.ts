@@ -24,7 +24,7 @@ import { documentVerdict } from "./deliverable";
 import { documentDraws } from "./draws";
 import { formatDate, formatDocumentNumber } from "./format";
 import { lockNumbering, nextNumberFor } from "./numbering";
-import { renderDocumentPdf } from "./render";
+import { renderDocument } from "./render-process";
 import { readRenderContext } from "./templates";
 import {
   type DocumentValues,
@@ -569,7 +569,7 @@ async function finish(
     );
   }
 
-  const buffer = await renderDocumentPdf({
+  const buffer = await renderDocument({
     blocks: stored.blocks,
     fields: stored.fields,
     style,

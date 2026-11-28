@@ -37,7 +37,7 @@ import {
   printedDate,
   sysCtx,
 } from "./issue";
-import { renderDocumentPdf } from "./render";
+import { renderDocument } from "./render-process";
 import { readRenderContext } from "./templates";
 
 // A document a person approves before the customer gets it (docs/documents.md, Approval). The
@@ -705,7 +705,7 @@ export async function renderApprovalPreview(
   const stored = row.snapshot as unknown as DocumentSnapshot;
   const style = parseDocumentStyle(stored.style);
   const { logo } = await readRenderContext(ctx, base);
-  const bytes = await renderDocumentPdf({
+  const bytes = await renderDocument({
     blocks: stored.blocks,
     fields: stored.fields,
     style,

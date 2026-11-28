@@ -17,6 +17,20 @@ an agent to produce one, and no way to hand one to a customer.
 | company profile | the letterhead, in `Tenant.settings.company` + a logo on disk |
 | the agent's tool | one per granted template, named `send_<slug>` |
 
+## Where a document renders
+
+`renderDocumentPdf` (`render.tsx`) is synchronous CPU for most of its run, layout and PDF serialization, so on the event loop it holds every webhook, health check and other tenant's turn for the whole render (issue #1859). Every path that renders (the agent issuing, the approval preview, the template editor's preview 600 ms after the operator stops typing) goes through `renderDocument` (`render-process.ts`), which renders a document with `OFF_LOOP_MIN_LINE_ITEMS` (25) line items or more in a child process (`render-child.ts`) and a smaller one in process. A child takes the render off the loop but adds a cold start of the renderer to its caller, so it is only worth it where the hold is the longer cost. Measured on a dev machine, with a 5 ms interval probe for the longest gap:
+
+| Line items | In process: loop held | Child: loop held / caller waits |
+| --- | --- | --- |
+| 2 (an ordinary quote) | 22 to 34 ms | stays in process |
+| 10 | 27 to 57 ms | stays in process |
+| 25 | 56 to 64 ms | 9 to 10 / 382 to 438 ms |
+| 50 | 96 to 112 ms | 9 to 10 / 437 to 514 ms |
+| 100 (`MAX_LINE_ITEMS`) | 217 to 375 ms | 7 to 10 / 573 to 672 ms |
+
+The child is the media converter's shape (`../vision/convert`): one process per render, the input as JSON on stdin with the logo as base64 (`render-wire.ts`, a module that imports nothing reading the app's configuration), the PDF's bytes and nothing else on stdout, `--no-env-file` and an empty environment so the `.env` and its secrets never reach it, `RENDER_TIMEOUT_MS` (30 s) before it is killed, and one render process at a time process-wide. A process that cannot start falls back to rendering in process, which is what every render did before and produces the same document; a child that crashes, answers no PDF or times out fails the render with its own `error:` line.
+
 ## Blocks
 
 A document is an ordered list of blocks, from a **closed** vocabulary
